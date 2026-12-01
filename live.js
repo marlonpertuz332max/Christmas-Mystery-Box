@@ -24,10 +24,10 @@ function watch(){sessionStorage.setItem('christmasRoom',code);stopLive?.();stopL
 function leave(){stopLive?.();clearInterval(tick);sessionStorage.removeItem('christmasRoom');landing()}
 async function change(g,fn){await api.runTransaction(pathRef('/game'),v=>v&&v.phase===g.phase&&v.round===g.round?fn(v):undefined,{applyLocally:false})}
 let lastShown='';
-function mascot(name,cls){const key=name+'|'+cls;const animate=key!==lastShown;lastShown=key;app.insertAdjacentHTML('beforeend',pic(name,cls+(animate?' pop':'')))}
+function mascot(name,cls){const key=name+'|'+cls;const animate=key!==lastShown;lastShown=key;app.insertAdjacentHTML('beforeend',pic(name,cls+(animate?' pop':'')));if(animate&&name==='santa-cheer')confetti()}
 function paint(){clearInterval(tick);app.replaceChildren();const {game:g,players={},buzz={}}=state,host=uid===state.host;
  const points={},teams={One:0,Two:0};for(const winner of Object.values(g.winners||{})){if(players[winner]){points[winner]=(points[winner]||0)+1;teams[players[winner].team]++}}
- el('small','Room '+code+'  ·  Classroom live');el('p','Team One · '+teams.One+'     |     Team Two · '+teams.Two);
+ app.insertAdjacentHTML('beforeend','<div class="roomcode"><small>Room code</small><strong>'+code+'</strong></div>'+teamsBar(teams.One,teams.Two,g.phase==='lobby'||g.phase==='done'?-1:g.round%2));
  if(g.phase==='lobby'){mascot('reindeer','');el('h2','Waiting for the class');el('p',host?'Share the game link and room code. Students choose Join room.':'Your teacher will start the game.');if(host&&Object.keys(players).length)action('Start first card',()=>next(g))}
  else if(g.phase==='done'){const tie=teams.One===teams.Two;mascot(tie?'gingerbread':'santa-cheer','big');el('h2',tie?'The teams tied!':'Team '+(teams.One>teams.Two?'One':'Two')+' wins!');el('p','Merry Christmas, everyone!')}
  else{
@@ -41,7 +41,7 @@ function paint(){clearInterval(tick);app.replaceChildren();const {game:g,players
  if(!host&&!turns[uid]&&remaining())action('I know it!',()=>api.set(pathRef('/buzz/'+g.round+'/'+uid),api.serverTimestamp()));
  if(host){if(first){action('Correct · +1',()=>change(g,v=>({...v,phase:'reveal',winners:{...v.winners,[v.round]:first}})));action('Try the next player',()=>change(g,v=>({...v,passed:{...v.passed,[first]:true}})),true)}action('Reveal without a point',()=>change(g,v=>({...v,phase:'reveal'})),true)}
  }}
- el('h2',g.phase==='lobby'?'Players':'Leaderboard');const list=el('ol','');list.className='rank';for(const [id,p] of Object.entries(players).sort(([a],[b])=>(points[b]||0)-(points[a]||0)))el('li',p.name+' · Team '+p.team+' · '+(points[id]||0)+' pts',list);
+ el('h2',g.phase==='lobby'?'Players':'Leaderboard');const list=el('ol','');list.className='rank';for(const [id,p] of Object.entries(players).sort(([a],[b])=>(points[b]||0)-(points[a]||0)))(el('li',p.name+' · Team '+p.team+' · '+(points[id]||0)+' pts',list).className=p.team);
  if(g.phase==='done')action('Leave room',leave,true)}
 function next(g){return change(g,v=>{const round=v.phase==='lobby'?0:v.round+1;return {...v,round,phase:round===words.length?'done':'open',until:Date.now()+offset+30000,passed:null}})}
 landing();const previous=sessionStorage.getItem('christmasRoom');if(previous){code=previous;connect().then(watch).catch(()=>sessionStorage.removeItem('christmasRoom'))}
