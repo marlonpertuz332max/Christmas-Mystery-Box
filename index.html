@@ -11,6 +11,13 @@ button:hover{filter:brightness(1.1)}button:focus-visible{outline:3px solid #fff;
 .mascot{display:block;margin:6px auto;height:clamp(140px,26vh,250px);width:auto;max-width:70vw;object-fit:contain;transform-origin:50% 100%}
 .mascot.big{height:clamp(190px,36vh,330px)}
 .mw{display:block;width:fit-content;margin:0 auto}
+.mc{display:block;position:relative;width:fit-content;transform-origin:50% 100%}
+.mc .blink{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;margin:0;opacity:0;animation:blink 5s infinite}
+.m-santa-think .blink{animation-duration:4.6s;animation-delay:.8s}.m-elf-guide .blink{animation-duration:5.4s;animation-delay:1.5s}.m-reindeer .blink{animation-duration:4.1s;animation-delay:.4s}.m-snowman-oops .blink{animation-duration:3.7s;animation-delay:1s}.m-gingerbread .blink{animation-duration:4.9s;animation-delay:2s}
+@keyframes blink{0%,90%,100%{opacity:0}92%,96%{opacity:1}}
+.mc:before,.mc:after{content:'\2726';position:absolute;color:#e8c98a;pointer-events:none;opacity:.7;animation:twinkle 2.6s ease-in-out infinite}
+.mc:before{top:6%;left:2%;font-size:22px}.mc:after{top:18%;right:0;font-size:15px;animation-delay:1.1s}
+@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(25deg)}}
 .m-santa-wave{animation:waveSanta 2.2s ease-in-out infinite}
 .m-santa-think{animation:thinkSanta 3.6s ease-in-out infinite}
 .m-santa-cheer{animation:jump .85s ease-in-out infinite}
@@ -25,6 +32,19 @@ button:hover{filter:brightness(1.1)}button:focus-visible{outline:3px solid #fff;
 @keyframes deerTilt{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(-3px)}}
 @keyframes wobble{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
 @keyframes dance{0%,100%{transform:rotate(-6deg) translateY(0)}50%{transform:rotate(6deg) translateY(-10px)}}
+.mute{position:fixed;top:10px;right:10px;z-index:20;width:44px;height:44px;padding:0;margin:0;border-radius:50%;font-size:20px;line-height:1}
+.buzz{display:block;width:min(100%,420px);min-height:min(32vh,190px);margin:14px auto;border-radius:26px;background:#a8323f;color:#fff2d7;border:4px solid #e08a93;box-shadow:0 8px 0 #6f1f2b;font:700 clamp(28px,8vw,46px) Georgia,serif;letter-spacing:0;touch-action:manipulation}
+.buzz:active{transform:translateY(5px);box-shadow:0 3px 0 #6f1f2b}
+.say small,.ann small,.pl small{color:inherit;opacity:.85}
+.say{margin:10px auto;padding:10px 18px;border-radius:12px;max-width:520px;border:3px solid}.say small{display:block}.say strong{font:700 clamp(22px,6vw,34px) Georgia,serif}
+.One.say,.ann .One{background:#a8323f;border-color:#e08a93;color:#fff2d7}.Two.say,.ann .Two{background:#e8c98a;border-color:#fff0c4;color:#2a2210}
+.ann{position:fixed;inset:0;z-index:15;display:grid;place-items:center;background:rgba(20,8,14,.72);pointer-events:none;text-align:center;animation:annIn .3s ease-out}
+.ann>div{padding:22px 34px;border-radius:20px;border:4px solid;max-width:90vw}.ann small{display:block;font-size:1rem}.ann strong{display:block;font:700 clamp(38px,12vw,84px)/1.05 Georgia,serif;word-break:break-word}.ann span{font:600 1rem system-ui,sans-serif}
+@keyframes annIn{from{opacity:0;transform:scale(1.15)}}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:10px auto;max-width:520px}
+.pl{flex:1;max-width:160px;display:flex;flex-direction:column;align-items:center}.pl .med{font-size:34px;line-height:1.1}.pl strong{font:700 1rem Georgia,serif;word-break:break-word}.pl small{margin-bottom:4px}
+.pl .bar{width:100%;border-radius:8px 8px 0 0;display:grid;place-items:center;font:700 2rem Georgia,serif;border:2px solid;border-bottom:0}
+.pl.One .bar{background:#a8323f;border-color:#e08a93;color:#fff2d7}.pl.Two .bar{background:#e8c98a;border-color:#fff0c4;color:#2a2210}
 .conf{position:fixed;top:-16px;width:9px;height:14px;border-radius:2px;pointer-events:none;z-index:9;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(108vh) rotate(720deg)}}
 .pop{animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
@@ -62,8 +82,17 @@ const words=[
 ['Bell','I can be made of metal. Shake me and you will hear a cheerful ringing sound.'],
 ['Snowflake','I fall from clouds on cold days. I have six sides and melt in your hand.'],
 ['Present','Someone wraps me in paper and ties a ribbon around me. Open me to find a surprise.']];
+let AC,muted=false,lastT=99;try{muted=localStorage.getItem('cmbMute')==='1'}catch(e){}
+function unlock(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+addEventListener('pointerdown',unlock,{passive:true});addEventListener('keydown',unlock);
+function tone(f,t=0,d=.25,type='sine',v=.14){if(muted||!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,s);g.gain.setValueAtTime(.0001,s);g.gain.linearRampToValueAtTime(v,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+d+.03)}catch(e){}}
+const sfx={ding(){tone(880,0,.5);tone(1318,.1,.6)},wrong(){tone(330,0,.25,'sawtooth',.08);tone(220,.18,.4,'sawtooth',.08)},tick(){tone(1200,0,.05,'square',.04)},buzz(){tone(660,0,.12,'triangle',.18);tone(990,.07,.15,'triangle',.14)},start(){tone(523,0,.15);tone(784,.12,.25)},fanfare(){[523,659,784,1046].forEach((f,i)=>tone(f,i*.14,.45,'triangle',.15));tone(1318,.6,.8,'triangle',.13)}};
+function vibrate(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+const mb=document.createElement('button');mb.className='mute';function paintMute(){mb.textContent=muted?'🔕':'🔔';mb.setAttribute('aria-label',muted?'Sound off':'Sound on')}
+mb.onclick=()=>{muted=!muted;try{localStorage.setItem('cmbMute',muted?'1':'0')}catch(e){}paintMute();unlock()};document.body.append(mb);paintMute();
 const app=document.querySelector('main');let deck=[],round=0,scores=[0,0],timer,phase,deadline;
-function pic(name,cls=''){const pop=/\bpop\b/.test(cls);return '<span class="mw'+(pop?' pop':'')+'"><img class="mascot m-'+name+' '+cls.replace(/\b(pop|wave)\b/g,'')+'" src="'+name+'.png" alt="" width="300" height="300"></span>'}
+const BLINK=['santa-think','elf-guide','reindeer','snowman-oops','gingerbread'];
+function pic(name,cls=''){const pop=/\bpop\b/.test(cls);const c=cls.replace(/\b(pop|wave)\b/g,'');return '<span class="mw'+(pop?' pop':'')+'"><span class="mc m-'+name+'"><img class="mascot '+c+'" src="'+name+'.png" alt="" width="300" height="300">'+(BLINK.includes(name)?'<img class="blink" src="'+name+'-blink.png" alt="" width="300" height="300">':'')+'</span></span>'}
 function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=['#e8c98a','#a8323f','#fbf1da','#2f7a5f'];for(let i=0;i<40;i++){const p=document.createElement('i');p.className='conf';p.style.cssText='left:'+Math.random()*100+'vw;background:'+c[i%4]+';animation-delay:'+Math.random()*.5+'s;animation-duration:'+(1.7+Math.random()*1.4)+'s';document.body.append(p);setTimeout(()=>p.remove(),3800)}}
 function button(label,fn,secondary=false){let b=document.createElement('button');b.textContent=label;b.className=secondary?'ghost':'';b.onclick=fn;app.append(b)}
 function home(){app.innerHTML='<div class="intro">'+pic('santa-wave','big wave')+'<h1>Christmas<br><i>Mystery Box</i></h1><div class="credits"><small>Presented by</small><p>Luis Pertuz · Jodan Coelo · Michel</p><small>Teacher · Nancy Novoa</small></div></div>';button('Open the box',rules)}
@@ -73,9 +102,9 @@ function teamChip(n,s,on){return '<div class="team '+(n==='One'?'one':'two')+(on
 function teamsBar(a,b,turn){return '<div class="teams">'+teamChip('One',a,turn===0)+teamChip('Two',b,turn===1)+'</div>'}
 function header(){app.innerHTML=teamsBar(scores[0],scores[1],round<deck.length?round%2:-1)+'<small>Card '+Math.min(round+1,12)+' / 12</small>'}
 function ready(){header();app.insertAdjacentHTML('beforeend',pic('reindeer','pop')+'<h2>Team '+(round%2?'Two':'One')+', your turn</h2><p>Choose your clue reader.</p>');button('Draw a card',draw)}
-function draw(){header();phase='guess';let [answer,clue]=deck[round];app.insertAdjacentHTML('beforeend','<p class="clock">Team '+(round%2?'Two':'One')+' · <b id="time">30 s</b></p><div class="scene"><div class="card"><div class="face"><small>Your clue</small><p>'+clue+'</p></div><div class="face back" aria-hidden="true"><small>The mystery word</small><p>'+answer+'</p></div></div></div>');button('Flip the card',()=>flip(false));deadline=Date.now()+30000;timer=setInterval(()=>{let t=Math.ceil((deadline-Date.now())/1000);if(t<=0)flip(true);else document.querySelector('#time').textContent=t+' s'},100)}
+function draw(){sfx.start();lastT=99;header();phase='guess';let [answer,clue]=deck[round];app.insertAdjacentHTML('beforeend','<p class="clock">Team '+(round%2?'Two':'One')+' · <b id="time">30 s</b></p><div class="scene"><div class="card"><div class="face"><small>Your clue</small><p>'+clue+'</p></div><div class="face back" aria-hidden="true"><small>The mystery word</small><p>'+answer+'</p></div></div></div>');button('Flip the card',()=>flip(false));deadline=Date.now()+30000;timer=setInterval(()=>{let t=Math.ceil((deadline-Date.now())/1000);if(t<=0)flip(true);else{document.querySelector('#time').textContent=t+' s';if(t<=5&&t!==lastT){lastT=t;sfx.tick()}}},100)}
 function flip(expired){if(phase!=='guess')return;phase='score';clearInterval(timer);document.querySelector('#time').textContent=expired?'Time is up':'Answer revealed';app.querySelector('.card').classList.add('turned');app.querySelector('.face').setAttribute('aria-hidden','true');app.querySelector('.back').removeAttribute('aria-hidden');app.querySelector('button').remove();button('Correct · +1',()=>advance(1));button('No point',()=>advance(0),true)}
-function advance(point){if(phase!=='score')return;phase='ready';scores[round%2]+=point;round++;header();app.insertAdjacentHTML('beforeend',pic(point?'santa-cheer':'snowman-oops','pop')+'<h2>'+(point?'Well done! +1':'Oops, no point')+'</h2>');if(point)confetti();setTimeout(()=>{if(phase!=='ready')return;if(round<deck.length)return ready();finish()},1300)}
-function finish(){const tie=scores[0]===scores[1];app.innerHTML=pic(tie?'gingerbread':'santa-cheer','big pop')+'<small>Final score</small><h2>'+(tie?"It’s a tie!":'Team '+(scores[0]>scores[1]?'One':'Two')+' wins!')+'</h2>'+teamsBar(scores[0],scores[1],-1)+'<p>Merry Christmas, everyone!</p>';if(!tie)confetti();button('Play again',start)}
+function advance(point){if(phase!=='score')return;phase='ready';scores[round%2]+=point;round++;header();app.insertAdjacentHTML('beforeend',pic(point?'santa-cheer':'snowman-oops','pop')+'<h2>'+(point?'Well done! +1':'Oops, no point')+'</h2>');if(point){confetti();sfx.ding()}else sfx.wrong();setTimeout(()=>{if(phase!=='ready')return;if(round<deck.length)return ready();finish()},1300)}
+function finish(){const tie=scores[0]===scores[1];app.innerHTML=pic(tie?'gingerbread':'santa-cheer','big pop')+'<small>Final score</small><h2>'+(tie?"It’s a tie!":'Team '+(scores[0]>scores[1]?'One':'Two')+' wins!')+'</h2>'+teamsBar(scores[0],scores[1],-1)+'<p>Merry Christmas, everyone!</p>';sfx.fanfare();if(!tie)confetti();button('Play again',start)}
 home();
-</script><script src="firebase-config.js"></script><script src="live.js"></script></html>
+</script><script src="firebase-config.js"></script><script src="live.js?v=5"></script></html>

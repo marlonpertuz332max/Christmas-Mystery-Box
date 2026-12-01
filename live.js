@@ -23,25 +23,31 @@ function joinForm(){app.innerHTML=pic('santa-think','sm')+'<small>Classroom live
 function watch(){sessionStorage.setItem('christmasRoom',code);stopLive?.();stopLive=api.onValue(pathRef(),s=>{state=s.val();if(state)paint();else leave()},e=>{leave();alert(e.message)})}
 function leave(){stopLive?.();clearInterval(tick);sessionStorage.removeItem('christmasRoom');landing()}
 async function change(g,fn){await api.runTransaction(pathRef('/game'),v=>v&&v.phase===g.phase&&v.round===g.round?fn(v):undefined,{applyLocally:false})}
-let lastShown='';
+let lastShown='',prev={},lastSec=null;
+function podium(players,points){const top=Object.entries(players).map(([id,p])=>({...p,pts:points[id]||0})).filter(p=>p.pts>0).sort((a,b)=>b.pts-a.pts||a.name.localeCompare(b.name)).slice(0,3);if(!top.length)return;el('h2','Podium');const row=document.createElement('div');row.className='podium';const med=['🥇','🥈','🥉'],hh=[130,95,70];for(const i of [1,0,2].filter(i=>top[i])){const p=top[i],c=document.createElement('div');c.className='pl '+p.team;el('div',med[i],c).className='med';el('strong',p.name,c);el('small',p.pts+(p.pts===1?' pt':' pts')+' · Team '+p.team,c);const bar=el('div',String(i+1),c);bar.className='bar';bar.style.height=hh[i]+'px';row.append(c)}app.append(row)}
+function announce(p,you){const a=document.createElement('div');a.className='ann';const box=document.createElement('div');box.className=p.team;el('small',you?'It’s you!':'Answer aloud',box);el('strong',p.name,box);el('span','Team '+p.team,box);a.append(box);document.body.append(a);setTimeout(()=>a.remove(),2400)}
+function cues(g,first,players){const k=g.phase+'|'+g.round;if(k!==prev.k){lastSec=null;if(g.phase==='open')sfx.start();if(g.phase==='reveal')g.winners?.[g.round]?sfx.ding():sfx.wrong();if(g.phase==='done')sfx.fanfare()}
+ if(g.phase==='open'&&first&&first!==prev.first&&players[first]){sfx.buzz();announce(players[first],first===uid)}
+ prev={k,first:g.phase==='open'?first:null}}
 function mascot(name,cls){const key=name+'|'+cls;const animate=key!==lastShown;lastShown=key;app.insertAdjacentHTML('beforeend',pic(name,cls+(animate?' pop':'')));if(animate&&name==='santa-cheer')confetti()}
-function paint(){clearInterval(tick);app.replaceChildren();const {game:g,players={},buzz={}}=state,host=uid===state.host;
+function paint(){let first=null;clearInterval(tick);app.replaceChildren();const {game:g,players={},buzz={}}=state,host=uid===state.host;
  const points={},teams={One:0,Two:0};for(const winner of Object.values(g.winners||{})){if(players[winner]){points[winner]=(points[winner]||0)+1;teams[players[winner].team]++}}
  app.insertAdjacentHTML('beforeend','<div class="roomcode"><small>Room code</small><strong>'+code+'</strong></div>'+teamsBar(teams.One,teams.Two,g.phase==='lobby'||g.phase==='done'?-1:g.round%2));
  if(g.phase==='lobby'){mascot('reindeer','');el('h2','Waiting for the class');el('p',host?'Share the game link and room code. Students choose Join room.':'Your teacher will start the game.');if(host&&Object.keys(players).length)action('Start first card',()=>next(g))}
- else if(g.phase==='done'){const tie=teams.One===teams.Two;mascot(tie?'gingerbread':'santa-cheer','big');el('h2',tie?'The teams tied!':'Team '+(teams.One>teams.Two?'One':'Two')+' wins!');el('p','Merry Christmas, everyone!')}
+ else if(g.phase==='done'){const tie=teams.One===teams.Two;mascot(tie?'gingerbread':'santa-cheer','sm');el('h2',tie?'The teams tied!':'Team '+(teams.One>teams.Two?'One':'Two')+' wins!');el('p','Merry Christmas, everyone!');podium(players,points)}
  else{
  const [answer,clue]=words[g.order[g.round]];
  if(g.phase==='reveal')mascot(g.winners?.[g.round]?'santa-cheer':'snowman-oops','sm');else mascot('santa-think','sm');
  const card=el('div','');card.className='face'+(g.phase==='reveal'?' revealed':'');el('small','Card '+(g.round+1)+' / '+words.length,card);el('p',g.phase==='reveal'?answer:clue,card);
  if(g.phase==='reveal'){if(host)action(g.round+1===words.length?'Final results':'Next card',()=>next(g))}
- else{const clock=el('p','');const remaining=()=>Math.max(0,Math.ceil((g.until-Date.now()-offset)/1000));const show=()=>clock.textContent=remaining()?remaining()+' seconds':'Time is up';show();tick=setInterval(show,200);
- const turns=buzz[g.round]||{};const queue=Object.keys(turns).filter(id=>!g.passed?.[id]).sort((a,b)=>turns[a]-turns[b]||a.localeCompare(b));const first=queue[0];
- if(first)el('p','Answer aloud · '+players[first].name);
- if(!host&&!turns[uid]&&remaining())action('I know it!',()=>api.set(pathRef('/buzz/'+g.round+'/'+uid),api.serverTimestamp()));
+ else{const clock=el('p','');const remaining=()=>Math.max(0,Math.ceil((g.until-Date.now()-offset)/1000));const show=()=>{const r=remaining();clock.textContent=r?r+' seconds':'Time is up';if(r>0&&r<=5&&r!==lastSec){lastSec=r;sfx.tick()}};show();tick=setInterval(show,200);
+ const turns=buzz[g.round]||{};const queue=Object.keys(turns).filter(id=>!g.passed?.[id]).sort((a,b)=>turns[a]-turns[b]||a.localeCompare(b));first=queue[0];
+ if(first&&players[first]){const b=document.createElement('div');b.className='say '+players[first].team;el('small',first===uid?'It’s you! Answer aloud':'Answer aloud',b);el('strong',players[first].name+' · Team '+players[first].team,b);app.append(b)}
+ if(!host&&!turns[uid]&&remaining()){action('I know it!',async()=>{vibrate(80);await api.set(pathRef('/buzz/'+g.round+'/'+uid),api.serverTimestamp())});app.lastElementChild.classList.add('buzz')}
+ else if(!host&&turns[uid]&&first!==uid)el('p',queue.includes(uid)?'You buzzed in. Wait for your turn.':'Your turn passed.');
  if(host){if(first){action('Correct · +1',()=>change(g,v=>({...v,phase:'reveal',winners:{...v.winners,[v.round]:first}})));action('Try the next player',()=>change(g,v=>({...v,passed:{...v.passed,[first]:true}})),true)}action('Reveal without a point',()=>change(g,v=>({...v,phase:'reveal'})),true)}
  }}
- el('h2',g.phase==='lobby'?'Players':'Leaderboard');const list=el('ol','');list.className='rank';for(const [id,p] of Object.entries(players).sort(([a],[b])=>(points[b]||0)-(points[a]||0)))(el('li',p.name+' · Team '+p.team+' · '+(points[id]||0)+' pts',list).className=p.team);
- if(g.phase==='done')action('Leave room',leave,true)}
+ el('h2',g.phase==='lobby'?'Players':'Leaderboard');const list=el('ol','');list.className='rank';for(const [id,p] of Object.entries(players).sort(([a],[b])=>(points[b]||0)-(points[a]||0)))(el('li',p.name+' · Team '+p.team+' · '+(points[id]||0)+((points[id]||0)===1?' pt':' pts'),list).className=p.team);
+ if(g.phase==='done')action('Leave room',leave,true);cues(g,first,players)}
 function next(g){return change(g,v=>{const round=v.phase==='lobby'?0:v.round+1;return {...v,round,phase:round===words.length?'done':'open',until:Date.now()+offset+30000,passed:null}})}
 landing();const previous=sessionStorage.getItem('christmasRoom');if(previous){code=previous;connect().then(watch).catch(()=>sessionStorage.removeItem('christmasRoom'))}
