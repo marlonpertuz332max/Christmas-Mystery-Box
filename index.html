@@ -1,17 +1,32 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Christmas Mystery Box</title><style>
 *{box-sizing:border-box}
-body{margin:0;background:url(pattern.png) 0 0/256px,radial-gradient(ellipse at 50% 25%,#264d40,#102c27 78%);background-color:#102c27;color:#fff6df;font:18px/1.5 Georgia,serif;min-height:100svh;display:grid;place-items:center;padding:20px;text-align:center}
-main{width:min(920px,100%);border:1px solid #a99565;outline:1px solid #71806a;outline-offset:6px;padding:clamp(34px,6vw,70px) clamp(18px,5vw,64px);position:relative;background:url(corner-tl.png) top left/clamp(80px,16vw,150px) no-repeat,url(corner-br.png) bottom right/clamp(80px,16vw,150px) no-repeat,rgba(16,44,39,.82)}
+body{margin:0;background:url(pattern.png) 0 0/256px,radial-gradient(ellipse at 50% 20%,#5c2533,#2a1019 80%);background-color:#2a1019;color:#fff6df;font:18px/1.5 Georgia,serif;min-height:100svh;display:grid;place-items:center;padding:20px;text-align:center}
+main{width:min(920px,100%);border:1px solid #a99565;outline:1px solid #71806a;outline-offset:6px;padding:clamp(34px,6vw,70px) clamp(18px,5vw,64px);position:relative;background:url(corner-tl.png) top left/clamp(80px,16vw,150px) no-repeat,url(corner-br.png) bottom right/clamp(80px,16vw,150px) no-repeat,#12362d}
 h1,h2,p{margin:.5em 0}
 h1{font-size:clamp(46px,9vw,100px);font-weight:normal;line-height:.94;letter-spacing:-.045em}h1 i{color:#eed19b}
 small,button{font:600 .82rem/1.5 system-ui,sans-serif;letter-spacing:.09em}small{color:#e3ca97}
 .credits{margin:14px auto;color:#eee2c7}.credits p{font-size:1.1rem}
 button{border:1px solid #e3c994;background:#ecd4a3;color:#19382e;border-radius:4px;padding:12px 22px;cursor:pointer;margin:5px;letter-spacing:.02em;font-size:1rem;min-height:44px}
 button:hover{filter:brightness(1.1)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}.ghost{background:transparent;color:#f7e7c9}
-.mascot{display:block;margin:6px auto;height:clamp(140px,26vh,250px);width:auto;max-width:70%;object-fit:contain}
+.mascot{display:block;margin:6px auto;height:clamp(140px,26vh,250px);width:auto;max-width:70vw;object-fit:contain;transform-origin:50% 100%}
 .mascot.big{height:clamp(190px,36vh,330px)}
-.wave{transform-origin:50% 90%;animation:sway 2.6s ease-in-out 1s 3}
-@keyframes sway{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg)}65%{transform:rotate(3deg)}}
+.mw{display:block;width:fit-content;margin:0 auto}
+.m-santa-wave{animation:waveSanta 2.2s ease-in-out infinite}
+.m-santa-think{animation:thinkSanta 3.6s ease-in-out infinite}
+.m-santa-cheer{animation:jump .85s ease-in-out infinite}
+.m-elf-guide{animation:elfBob 2.4s ease-in-out infinite}
+.m-reindeer{animation:deerTilt 3.2s ease-in-out infinite}
+.m-snowman-oops{animation:wobble 1.3s ease-in-out infinite}
+.m-gingerbread{animation:dance .9s ease-in-out infinite}
+@keyframes waveSanta{0%,100%{transform:rotate(0) scale(1)}25%{transform:rotate(-3.5deg) scale(1.015)}50%{transform:rotate(0) scale(1)}75%{transform:rotate(3.5deg) scale(1.015)}}
+@keyframes thinkSanta{0%,100%{transform:rotate(-2deg) translateY(0)}50%{transform:rotate(2.5deg) translateY(-4px)}}
+@keyframes jump{0%,100%{transform:translateY(0) scale(1.03,.96)}45%{transform:translateY(-16px) scale(.97,1.04) rotate(-2deg)}75%{transform:translateY(-6px) rotate(2deg)}}
+@keyframes elfBob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-7px) rotate(2deg)}}
+@keyframes deerTilt{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(-3px)}}
+@keyframes wobble{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes dance{0%,100%{transform:rotate(-6deg) translateY(0)}50%{transform:rotate(6deg) translateY(-10px)}}
+.conf{position:fixed;top:-16px;width:9px;height:14px;border-radius:2px;pointer-events:none;z-index:9;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(108vh) rotate(720deg)}}
 .pop{animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{from{transform:scale(.6) translateY(30px);opacity:0}}
 .side{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap}.side .mascot{height:clamp(150px,24vh,230px)}
@@ -20,8 +35,18 @@ button:hover{filter:brightness(1.1)}button:focus-visible{outline:3px solid #fff;
 .face{grid-area:1/1;backface-visibility:hidden;border:5px double #aa905e;background:#fbf1da;color:#254235;border-radius:12px;padding:22px;min-height:210px;display:grid;align-content:center;text-align:center}
 .face small{color:#785c32}.back{transform:rotateY(180deg);background:#692d38;color:#fff2d7}.back small{color:#eed19b}.face p{font-size:clamp(24px,4vw,40px);line-height:1.2}
 .rules{max-width:480px;margin:10px auto;text-align:left;padding-left:1.3em}.rules li{margin:.5em 0}
+.teams{display:flex;gap:10px;justify-content:center;margin:2px 0 10px}
+.team{flex:1;max-width:250px;display:flex;justify-content:space-between;align-items:center;border-radius:10px;padding:8px 16px;font:600 .95rem system-ui,sans-serif;border:2px solid transparent;opacity:.8}
+.team b{font:700 1.9rem Georgia,serif}
+.team.one{background:#a8323f;color:#fff2d7;border-color:#e08a93}
+.team.two{background:#e8c98a;color:#2a2210;border-color:#fff0c4}
+.team.on{opacity:1;box-shadow:0 0 0 3px #fff6df}
+.roomcode{display:inline-block;margin:4px auto 10px;padding:8px 26px 10px;background:#fbf1da;color:#2a1019;border:3px double #aa905e;border-radius:12px}
+.roomcode small{display:block;color:#785c32}
+.roomcode strong{display:block;font:700 clamp(30px,8vw,46px)/1.1 Georgia,serif;letter-spacing:.25em;margin-right:-.25em;user-select:all}
+.rank li{border-left:6px solid;padding-left:12px}.rank li.One{border-left-color:#d9707a}.rank li.Two{border-left-color:#e8c98a}
 .clock{font-variant-numeric:tabular-nums}
-@media(max-width:560px){body{padding:12px;font-size:17px}.mascot{max-width:55%}}
+@media(max-width:560px){body{padding:12px;font-size:17px}.mascot{max-width:55vw}}
 @media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
 </style><main id="app"></main><script>
 const words=[
@@ -38,16 +63,19 @@ const words=[
 ['Snowflake','I fall from clouds on cold days. I have six sides and melt in your hand.'],
 ['Present','Someone wraps me in paper and ties a ribbon around me. Open me to find a surprise.']];
 const app=document.querySelector('main');let deck=[],round=0,scores=[0,0],timer,phase,deadline;
-function pic(name,cls=''){return '<img class="mascot '+cls+'" src="'+name+'.png" alt="" width="300" height="300">'}
+function pic(name,cls=''){const pop=/\bpop\b/.test(cls);return '<span class="mw'+(pop?' pop':'')+'"><img class="mascot m-'+name+' '+cls.replace(/\b(pop|wave)\b/g,'')+'" src="'+name+'.png" alt="" width="300" height="300"></span>'}
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=['#e8c98a','#a8323f','#fbf1da','#2f7a5f'];for(let i=0;i<40;i++){const p=document.createElement('i');p.className='conf';p.style.cssText='left:'+Math.random()*100+'vw;background:'+c[i%4]+';animation-delay:'+Math.random()*.5+'s;animation-duration:'+(1.7+Math.random()*1.4)+'s';document.body.append(p);setTimeout(()=>p.remove(),3800)}}
 function button(label,fn,secondary=false){let b=document.createElement('button');b.textContent=label;b.className=secondary?'ghost':'';b.onclick=fn;app.append(b)}
 function home(){app.innerHTML='<div class="intro">'+pic('santa-wave','big wave')+'<h1>Christmas<br><i>Mystery Box</i></h1><div class="credits"><small>Presented by</small><p>Luis Pertuz · Jodan Coelo · Michel</p><small>Teacher · Nancy Novoa</small></div></div>';button('Open the box',rules)}
 function rules(){app.innerHTML='<div class="side">'+pic('elf-guide')+'<div><h2>How to play</h2><ol class="rules"><li>Form two teams. Choose a different clue reader each turn.</li><li>Read the clue aloud in English. Your team has 30 seconds to guess the Christmas word.</li><li>When the team answers, flip the card. A correct guess earns one point.</li></ol></div></div><p>After twelve cards, the team with the most points wins.</p>';button('Start game',start)}
 function start(){deck=words.slice();for(let i=deck.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}scores=[0,0];round=0;ready()}
-function header(){app.innerHTML='<div class="score"><span>Team One · '+scores[0]+'</span><small>Card '+(round+1)+' / 12</small><span>Team Two · '+scores[1]+'</span></div>'}
+function teamChip(n,s,on){return '<div class="team '+(n==='One'?'one':'two')+(on?' on':'')+'"><span>Team '+n+'</span><b>'+s+'</b></div>'}
+function teamsBar(a,b,turn){return '<div class="teams">'+teamChip('One',a,turn===0)+teamChip('Two',b,turn===1)+'</div>'}
+function header(){app.innerHTML=teamsBar(scores[0],scores[1],round<deck.length?round%2:-1)+'<small>Card '+Math.min(round+1,12)+' / 12</small>'}
 function ready(){header();app.insertAdjacentHTML('beforeend',pic('reindeer','pop')+'<h2>Team '+(round%2?'Two':'One')+', your turn</h2><p>Choose your clue reader.</p>');button('Draw a card',draw)}
 function draw(){header();phase='guess';let [answer,clue]=deck[round];app.insertAdjacentHTML('beforeend','<p class="clock">Team '+(round%2?'Two':'One')+' · <b id="time">30 s</b></p><div class="scene"><div class="card"><div class="face"><small>Your clue</small><p>'+clue+'</p></div><div class="face back" aria-hidden="true"><small>The mystery word</small><p>'+answer+'</p></div></div></div>');button('Flip the card',()=>flip(false));deadline=Date.now()+30000;timer=setInterval(()=>{let t=Math.ceil((deadline-Date.now())/1000);if(t<=0)flip(true);else document.querySelector('#time').textContent=t+' s'},100)}
 function flip(expired){if(phase!=='guess')return;phase='score';clearInterval(timer);document.querySelector('#time').textContent=expired?'Time is up':'Answer revealed';app.querySelector('.card').classList.add('turned');app.querySelector('.face').setAttribute('aria-hidden','true');app.querySelector('.back').removeAttribute('aria-hidden');app.querySelector('button').remove();button('Correct · +1',()=>advance(1));button('No point',()=>advance(0),true)}
-function advance(point){if(phase!=='score')return;phase='ready';scores[round%2]+=point;round++;header();app.insertAdjacentHTML('beforeend',pic(point?'santa-cheer':'snowman-oops','pop')+'<h2>'+(point?'Well done! +1':'Oops, no point')+'</h2>');setTimeout(()=>{if(phase!=='ready')return;if(round<deck.length)return ready();finish()},1300)}
-function finish(){const tie=scores[0]===scores[1];app.innerHTML=pic(tie?'gingerbread':'santa-cheer','big pop')+'<small>Final score</small><h2>'+(tie?"It’s a tie!":'Team '+(scores[0]>scores[1]?'One':'Two')+' wins!')+'</h2><p>Team One · '+scores[0]+' &nbsp; | &nbsp; Team Two · '+scores[1]+'</p><p>Merry Christmas, everyone!</p>';button('Play again',start)}
+function advance(point){if(phase!=='score')return;phase='ready';scores[round%2]+=point;round++;header();app.insertAdjacentHTML('beforeend',pic(point?'santa-cheer':'snowman-oops','pop')+'<h2>'+(point?'Well done! +1':'Oops, no point')+'</h2>');if(point)confetti();setTimeout(()=>{if(phase!=='ready')return;if(round<deck.length)return ready();finish()},1300)}
+function finish(){const tie=scores[0]===scores[1];app.innerHTML=pic(tie?'gingerbread':'santa-cheer','big pop')+'<small>Final score</small><h2>'+(tie?"It’s a tie!":'Team '+(scores[0]>scores[1]?'One':'Two')+' wins!')+'</h2>'+teamsBar(scores[0],scores[1],-1)+'<p>Merry Christmas, everyone!</p>';if(!tie)confetti();button('Play again',start)}
 home();
 </script><script src="firebase-config.js"></script><script src="live.js"></script></html>
