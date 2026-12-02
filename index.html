@@ -70,6 +70,7 @@ button:hover{filter:brightness(1.1)}button:focus-visible{outline:3px solid #fff;
 .live-tools{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px auto 16px}
 .live-tools button{margin:0}
 .join-share{display:grid;justify-items:center;gap:8px;max-width:440px;margin:12px auto 20px;padding:14px;background:#fbf1da;color:#254235;border:3px double #aa905e;border-radius:12px}
+.join-share>small{color:#785c32;font:600 .8rem system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}.join-share>.share-code{font:700 clamp(28px,7vw,40px)/1.1 Georgia,serif;letter-spacing:.2em;margin-right:-.2em;color:#2a1019;user-select:all}
 .join-share p{margin:0}.qr-canvas{display:block;width:min(408px,80vw);height:auto;aspect-ratio:1;background:#fff;padding:8px;border-radius:6px;image-rendering:pixelated}
 .join-share a{font:600 1rem system-ui,sans-serif;color:#692d38;overflow-wrap:anywhere}
 .section-back{position:fixed;left:12px;bottom:12px;z-index:18;margin:0;padding:8px 14px;min-height:38px;font-size:.86rem;opacity:.92;background:rgba(18,44,39,.94);color:#fff2d7}
@@ -125,4 +126,4 @@ function flip(expired){if(phase!=='guess')return;phase='score';clearInterval(tim
 function advance(point){if(phase!=='score')return;phase='ready';const team=round%2?'Two':'One';scores[round%2]+=point;round++;header();screenAnnounce('Team '+team+' has '+scores[team==='One'?0:1]+' points.');app.insertAdjacentHTML('beforeend',pic(point?'santa-cheer':'snowman-oops','pop')+'<h2>'+(point?'Well done! +1':'Oops, no point')+'</h2>');if(point){confetti();sfx.ding()}else sfx.wrong();backButton();setTimeout(()=>{if(phase!=='ready')return;if(round<deck.length)return ready();finish()},1300)}
 function finish(){const tie=scores[0]===scores[1];app.innerHTML=pic(tie?'gingerbread':'santa-cheer','big pop')+'<small>Final score</small><h2>'+(tie?"It’s a tie!":'Team '+(scores[0]>scores[1]?'One':'Two')+' wins!')+'</h2>'+teamsBar(scores[0],scores[1],-1)+'<p>Merry Christmas, everyone!</p>';screenAnnounce(tie?'The teams tied, with '+scores[0]+' points each.':'Team '+(scores[0]>scores[1]?'One':'Two')+' wins.');sfx.fanfare();if(!tie)confetti();button('Play again',start);backButton()}
 home();
-</script><script src="firebase-config.js"></script><script src="live.js?v=14"></script></html>
+</script><script src="firebase-config.js"></script><script src="live.js?v=15"></script></html>
