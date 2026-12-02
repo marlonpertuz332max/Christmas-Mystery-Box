@@ -12,7 +12,7 @@ let roundStarts={};
 const el=(tag,value,parent=app)=>{const node=document.createElement(tag);node.textContent=value;parent.append(node);return node};
 function action(label,fn,secondary=false,parent=app){return button(label,async()=>{if(busy)return;busy=true;try{await fn()}catch(e){alert(e.message)}finally{busy=false}},secondary,parent)}
 function menu(){app.innerHTML=pic('elf-guide','sm')+'<small>Christmas Mystery Box</small><h2>Classroom live</h2>';action('Create room · teacher',createRoom);action('Join room · student',joinForm,true);action('Back',landing,true)}
-function landing(){home();button('Classroom live',menu,true)}
+function landing(){document.body.classList.remove('live-game-mode');app.classList.remove('live-play');home();button('Classroom live',menu,true)}
 async function connect(){
  if(uid)return;
  if(!window.firebaseConfig?.databaseURL)throw Error('Live play needs Firebase setup. Add the web app settings to firebase-config.js and install database.rules.json.');
@@ -76,26 +76,51 @@ function announce(p,you){const a=document.createElement('div');a.className='ann'
 function cues(g,first,players){const k=g.phase+'|'+g.round;let message='';if(k!==prev.k){lastSec=null;if(g.phase==='open'){lastAnnouncedSec=30;const clue=words[g.order[g.round]]?.[1]||'';message='Card '+(g.round+1)+'. Clue: '+clue+'. 30 seconds to answer.';sfx.start()}if(g.phase==='reveal'){const winner=g.winners?.[g.round]||g.winners?.[String(g.round)],answer=words[g.order[g.round]]?.[0]||'';message='Answer revealed: '+answer+'. '+(winner&&players[winner]?players[winner].name+' earns one point.':'No point awarded.');winner?sfx.ding():sfx.wrong()}if(g.phase==='done'){const totals={One:0,Two:0};for(const winner of Object.values(g.winners||{}))if(players[winner])totals[players[winner].team]++;const result=totals.One===totals.Two?'The teams tied.':'Team '+(totals.One>totals.Two?'One':'Two')+' wins.';message=result+' Final score: Team One '+totals.One+', Team Two '+totals.Two+'.';sfx.fanfare()}}
  if(g.phase==='open'&&first&&first!==prev.first&&players[first]){const response=players[first].name+' from Team '+players[first].team+'. It is your turn to answer.';message=message?message+' '+response:response;sfx.buzz();announce(players[first],first===uid)}
  if(message)screenAnnounce(message);prev={k,first:g.phase==='open'?first:null}}
-function mascot(name,cls){const key=name+'|'+cls;const animate=key!==lastShown;lastShown=key;app.insertAdjacentHTML('beforeend',pic(name,cls+(animate?' pop':'')));if(animate&&name==='santa-cheer')confetti()}
+function mascot(name,cls,parent=app){const key=name+'|'+cls;const animate=key!==lastShown;lastShown=key;parent.insertAdjacentHTML('beforeend',pic(name,cls+(animate?' pop':'')));if(animate&&name==='santa-cheer')confetti()}
 function openRules(){if(typeof howToDialog.showModal==='function')howToDialog.showModal();else alert('Listen to the English clue, buzz in, and answer within 30 seconds. The teacher awards points. Play all 12 cards.')}
 function roomTools(){const row=document.createElement('div');row.className='live-tools';const help=document.createElement('button');help.textContent='How to play';help.onclick=openRules;row.append(help);const back=document.createElement('button');back.textContent='Back to sections';back.className='ghost';back.onclick=returnToSections;row.append(back);app.append(row)}
-function paint(){let first=null;clearInterval(tick);app.replaceChildren();if(!state?.game)return;const {game:g,players={},buzz={}}=state,host=uid===state.host;const points={},teams={One:0,Two:0};for(const winner of Object.values(g.winners||{})){if(players[winner]){points[winner]=(points[winner]||0)+1;teams[players[winner].team]++}}
+function renderTeamRosters(players,points,teams,g,first,buzz,parent){
+ const currentBuzz=buzz[g.round]||{},winner=g.winners?.[g.round]||g.winners?.[String(g.round)];
+ for(const team of ['One','Two']){
+  const panel=el('section','',parent);panel.className='live-team-panel '+team.toLowerCase();
+  const head=el('div','',panel);head.className='live-team-head';el('h3','Team '+team,head);el('strong',teams[team]+' '+(teams[team]===1?'point':'points'),head);
+  const progress=el('div','',panel);progress.className='live-team-progress';progress.setAttribute('role','progressbar');progress.setAttribute('aria-label','Team '+team+' score');progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax',String(words.length));progress.setAttribute('aria-valuenow',String(teams[team]));const fill=document.createElement('span');fill.style.width=Math.min(100,teams[team]/words.length*100)+'%';progress.append(fill);
+  const list=el('ul','',panel);list.className='live-player-list';
+  const members=Object.entries(players).filter(([,p])=>p.team===team).sort(([a,pa],[b,pb])=>(points[b]||0)-(points[a]||0)||pa.name.localeCompare(pb.name));
+  if(!members.length){el('li','No players yet',list).className='live-player-empty';continue}
+  for(const [id,p] of members){const row=el('li','',list),score=points[id]||0;row.className='live-player'+(id===first?' answering':'');row.title=p.name;el('span',p.name,row).className='live-player-name';el('strong',score+' '+(score===1?'pt':'pts'),row).className='live-player-points';const status=id===first?(winner===id?'Correct':'Answering'):g.passed?.[id]?'Passed':currentBuzz[id]?'In queue':'';if(status)el('small',status,row).className='live-player-status'}
+ }
+}
+function paint(){
+ let first=null;clearInterval(tick);app.replaceChildren();if(!state?.game)return;
+ const {game:g,players={},buzz={}}=state,host=uid===state.host,isLivePhase=g.phase==='open'||g.phase==='reveal';
+ app.classList.toggle('live-play',isLivePhase);document.body.classList.toggle('live-game-mode',isLivePhase);
+ const points={},teams={One:0,Two:0};for(const winner of Object.values(g.winners||{})){if(players[winner]){points[winner]=(points[winner]||0)+1;teams[players[winner].team]++}}
  if(g.phase==='open'&&Number.isFinite(Number(g.until)))roundStarts[g.round]=Number(g.until)-30000;
- if(g.phase==='open'||g.phase==='reveal'){const turns=buzz[g.round]||{};const queue=Object.keys(turns).filter(id=>!g.passed?.[id]).sort((a,b)=>turns[a]-turns[b]||a.localeCompare(b));first=queue[0]}
- const separateRoomCode=g.phase==='lobby'&&host?'':'<div class="roomcode"><small>Room code</small><strong>'+code+'</strong></div>';app.insertAdjacentHTML('beforeend',separateRoomCode+teamsBar(teams.One,teams.Two,g.phase==='lobby'||g.phase==='done'?-1:g.round%2));roomTools();
+ if(isLivePhase){const turns=buzz[g.round]||{},queue=Object.keys(turns).filter(id=>!g.passed?.[id]).sort((a,b)=>turns[a]-turns[b]||a.localeCompare(b));first=queue[0]}
+ const separateRoomCode=isLivePhase||g.phase==='lobby'&&host?'':'<div class="roomcode"><small>Room code</small><strong>'+code+'</strong></div>',combinedScore=isLivePhase?'':teamsBar(teams.One,teams.Two,g.phase==='lobby'||g.phase==='done'?-1:g.round%2);
+ app.insertAdjacentHTML('beforeend',separateRoomCode+combinedScore);roomTools();
+ let stage=app;
+ if(isLivePhase){const grid=el('div','',app);grid.className='live-game-grid';const roster=document.createElement('aside');roster.className='live-roster';grid.append(roster);stage=document.createElement('section');stage.className='live-stage';grid.append(stage);renderTeamRosters(players,points,teams,g,first,buzz,roster)}
  if(g.phase==='lobby'){mascot('reindeer','');el('h2','Waiting for the class');el('p',host?'Room code is ready to share.':'Your teacher will start the game soon.');renderLobbyPanel(players,host,g)}
  else if(g.phase==='done'){const tie=teams.One===teams.Two;mascot(tie?'gingerbread':'santa-cheer','sm');el('h2',tie?'The teams tied!':'Team '+(teams.One>teams.Two?'One':'Two')+' wins!');el('p','Merry Christmas, everyone!');podium(players,points,g.winners||{},buzz)}
- else{const [answer,clue]=words[g.order[g.round]];if(g.phase==='reveal')mascot(g.winners?.[g.round]?'santa-cheer':'snowman-oops','sm');else mascot('santa-think','sm');let clock=null;if(g.phase==='open'){clock=el('p','');clock.className='clock'}const card=el('div','');card.className='face'+(g.phase==='reveal'?' revealed':'');el('small','Card '+(g.round+1)+' / '+words.length,card);el('p',g.phase==='reveal'?answer:clue,card);
- if(g.phase==='reveal'){if(host){const nextCard=action(g.round+1===words.length?'Final results':'Next card',()=>next(g));nextCard.setAttribute('aria-keyshortcuts','Enter Alt+Shift+ArrowRight')}}
- else{const remaining=()=>Math.max(0,Math.ceil((g.until-Date.now()-offset)/1000));const show=()=>{const r=remaining();clock.textContent=r?r+' seconds':'Time is up';if(r>0&&r<=5&&r!==lastSec){lastSec=r;sfx.tick()}announceCountdown(r)};show();tick=setInterval(show,200);
- const turns=buzz[g.round]||{},queue=Object.keys(turns).filter(id=>!g.passed?.[id]).sort((a,b)=>turns[a]-turns[b]||a.localeCompare(b));first=queue[0];
- if(first&&players[first]){const b=document.createElement('div');b.className='say '+players[first].team;el('small',first===uid?'It’s you! Answer aloud':'Answer aloud',b);el('strong',players[first].name+' · Team '+players[first].team,b);app.append(b)}
- if(!host&&!turns[uid]&&remaining()){action('I know it!',async()=>{vibrate(80);await api.set(pathRef('/buzz/'+g.round+'/'+uid),api.serverTimestamp())});app.lastElementChild.classList.add('buzz')}
- else if(!host&&turns[uid]&&first!==uid)el('p',queue.includes(uid)?'You buzzed in. Wait for your turn.':'Your turn passed.');
- if(host){if(first){const correct=action('Correct · +1',()=>change(g,v=>({...v,phase:'reveal',winners:{...v.winners,[v.round]:first}})));correct.setAttribute('aria-keyshortcuts','Alt+Shift+C');const pass=action('Try the next player',()=>change(g,v=>({...v,passed:{...v.passed,[first]:true}})),true);pass.setAttribute('aria-keyshortcuts','Alt+Shift+N')}const reveal=action('Reveal without a point',()=>change(g,v=>({...v,phase:'reveal'})),true);reveal.setAttribute('aria-keyshortcuts','Alt+Shift+R')}
- }}
- el('h2',g.phase==='lobby'?'Players':'Leaderboard');const list=el('ol','');list.className='rank';for(const [id,p] of Object.entries(players).sort(([a],[b])=>(points[b]||0)-(points[a]||0)))(el('li',p.name+' · Team '+p.team+' · '+(points[id]||0)+((points[id]||0)===1?' pt':' pts'),list).className=p.team);
- cues(g,first,players)}
+ else{
+  const [answer,clue]=words[g.order[g.round]];mascot(g.phase==='reveal'?(g.winners?.[g.round]?'santa-cheer':'snowman-oops'):'santa-think','sm',stage);
+  let clock=null;if(g.phase==='open'){clock=el('p','',stage);clock.className='clock'}
+  const card=el('div','',stage);card.className='face'+(g.phase==='reveal'?' revealed':'');el('small','Card '+(g.round+1)+' / '+words.length,card);el('p',g.phase==='reveal'?answer:clue,card);
+  if(g.phase==='reveal'){if(host){const nextCard=action(g.round+1===words.length?'Final results':'Next card',()=>next(g),false,stage);nextCard.setAttribute('aria-keyshortcuts','Enter Alt+Shift+ArrowRight')}}
+  else{
+   const remaining=()=>Math.max(0,Math.ceil((g.until-Date.now()-offset)/1000));const show=()=>{const r=remaining();clock.textContent=r?r+' seconds':'Time is up';if(r>0&&r<=5&&r!==lastSec){lastSec=r;sfx.tick()}announceCountdown(r)};show();tick=setInterval(show,200);
+   const turns=buzz[g.round]||{};
+   if(first&&players[first]){const responder=el('div','',stage);responder.className='say '+players[first].team;el('small',first===uid?'It’s you! Answer aloud':'Answer aloud',responder);el('strong',players[first].name+' · Team '+players[first].team,responder)}
+   if(!host&&!turns[uid]&&remaining()){const buzzButton=action('I know it!',async()=>{vibrate(80);await api.set(pathRef('/buzz/'+g.round+'/'+uid),api.serverTimestamp())},false,stage);buzzButton.classList.add('buzz')}
+   else if(!host&&turns[uid]&&first!==uid)el('p',g.passed?.[uid]?'Your turn passed.':'You buzzed in. Wait for your turn.',stage);
+   if(host){if(first){const correct=action('Correct · +1',()=>change(g,v=>({...v,phase:'reveal',winners:{...v.winners,[v.round]:first}})),false,stage);correct.setAttribute('aria-keyshortcuts','Alt+Shift+C');const pass=action('Try the next player',()=>change(g,v=>({...v,passed:{...v.passed,[first]:true}})),true,stage);pass.setAttribute('aria-keyshortcuts','Alt+Shift+N')}const reveal=action('Reveal without a point',()=>change(g,v=>({...v,phase:'reveal'})),true,stage);reveal.setAttribute('aria-keyshortcuts','Alt+Shift+R')}
+  }
+ }
+ if(g.phase==='lobby'||g.phase==='done'){el('h2',g.phase==='lobby'?'Players':'Leaderboard');const list=el('ol','');list.className='rank';for(const [id,p] of Object.entries(players).sort(([a],[b])=>(points[b]||0)-(points[a]||0)))(el('li',p.name+' · Team '+p.team+' · '+(points[id]||0)+((points[id]||0)===1?' pt':' pts'),list).className=p.team)}
+ cues(g,first,players)
+}
 function next(g){return change(g,v=>{const round=v.phase==='lobby'?0:v.round+1,done=round===words.length,nextGame={...v,round,phase:done?'done':'open',passed:null};if(!done)nextGame.until=Date.now()+offset+30000;return nextGame})}
 
 async function runKeyboardAction(fn){if(busy)return;busy=true;try{await fn()}catch(e){alert(e.message)}finally{busy=false}}
